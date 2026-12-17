@@ -216,9 +216,10 @@ body.dark-theme .nav-link.active {
   background: rgba(234, 179, 8, 0.1);
 }
 
-/* 顶栏 mega menu：悬停区拉满顶栏整高，下拉框带透明桥接区与顶栏直接相接，无空隙 */
+/* 顶栏 mega menu：悬停区拉满顶栏整高，下拉框带透明桥接区与顶栏直接相接，无空隙。
+   .nav-dropdown 不设定位，下拉框以整个顶栏（.app-header，sticky）为定位基准居中，
+   避免 880px 宽菜单按触发项居中时在平板/小窗口宽度下溢出屏幕。 */
 .nav-dropdown {
-  position: relative;
   display: inline-flex;
   align-items: center;
   height: 100%;
@@ -242,7 +243,7 @@ body.dark-theme .nav-link.active {
   transform: rotate(180deg);
 }
 
-/* 桥接层：top:100% 直接贴住顶栏底部，padding-top 是透明悬停桥，不做位移动画 */
+/* 桥接层：top:100% 为顶栏底部、left:50% 为顶栏中心，padding-top 是透明悬停桥，不做位移动画 */
 .nav-dropdown-menu {
   position: absolute;
   top: 100%;
