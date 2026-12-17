@@ -1,44 +1,120 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import { getAllPosts } from '../lib/posts';
+import { getAllPosts, readingStats } from '../lib/posts';
 import { getSiteSettings } from '../lib/site';
-import { Calendar, FolderOpen, ArrowRight } from 'lucide-astro';
+import { Calendar, FolderOpen, ArrowRight, Clock, FileText, Layers, Tags, BookOpen } from 'lucide-astro';
 
 const env = Astro.locals.runtime?.env;
 const siteSettings = await getSiteSettings(env);
 const allPosts = await getAllPosts(env, false);
 
 const categoryCounts = new Map<string, number>();
-for (const post of allPosts) {
+const tagCounts = new Map<string, number>();
+let totalWords = 0;
+const posts = allPosts.map((post) => {
   categoryCounts.set(post.category, (categoryCounts.get(post.category) ?? 0) + 1);
-}
-const categories = Array.from(categoryCounts.entries());
+  for (const tag of post.tags) tagCounts.set(tag, (tagCounts.get(tag) ?? 0) + 1);
+  const stats = readingStats(post.content);
+  totalWords += stats.words;
+  return { ...post, ...stats };
+});
+const categories = Array.from(categoryCounts.entries()).sort((a, b) => b[1] - a[1]);
+const tags = Array.from(tagCounts.entries()).sort((a, b) => b[1] - a[1]);
+const totalWordsLabel = totalWords >= 10000 ? `${(totalWords / 10000).toFixed(1)} 万` : `${totalWords}`;
 ---
 
 <BaseLayout
   title={`${siteSettings.title} | ${siteSettings.subtitle}`}
   description={siteSettings.description}
+  wide
 >
-  <section class="glass-panel guides-header">
-    <h1 class="guides-h1">{siteSettings.title} · {siteSettings.subtitle}</h1>
-    <p class="guides-lede">{siteSettings.description}</p>
-    <p class="guides-count">共收录 {allPosts.length} 篇文章 · {categories.length} 个分类</p>
+  <!-- Hero 指标区 -->
+  <section class="glass-panel hero-panel">
+    <div class="hero-main">
+      <h1 class="guides-h1">{siteSettings.title} · {siteSettings.subtitle}</h1>
+      <p class="guides-lede">{siteSettings.description}</p>
+    </div>
+    <div class="hero-metrics" aria-label="站点统计">
+      <div class="hero-metric">
+        <span class="hero-metric-icon"><FileText size={16} /></span>
+        <span class="hero-metric-value">{posts.length}</span>
+        <span class="hero-metric-label">篇文章</span>
+      </div>
+      <div class="hero-metric">
+        <span class="hero-metric-icon"><Layers size={16} /></span>
+        <span class="hero-metric-value">{categories.length}</span>
+        <span class="hero-metric-label">个分类</span>
+      </div>
+      <div class="hero-metric">
+        <span class="hero-metric-icon"><Tags size={16} /></span>
+        <span class="hero-metric-value">{tags.length}</span>
+        <span class="hero-metric-label">个标签</span>
+      </div>
+      <div class="hero-metric">
+        <span class="hero-metric-icon"><BookOpen size={16} /></span>
+        <span class="hero-metric-value">{totalWordsLabel}</span>
+        <span class="hero-metric-label">总字数</span>
+      </div>
+    </div>
   </section>
 
-  <div class="guides-tabs" role="tablist" aria-label="文章分类筛选">
-    <button type="button" class="guides-tab active" data-category="all">
-      全部 <span class="guides-tab-count">{allPosts.length}</span>
-    </button>
-    {categories.map(([cat, count]) => (
-      <button type="button" class="guides-tab" data-category={cat}>
-        {cat} <span class="guides-tab-count">{count}</span>
-      </button>
-    ))}
-  </div>
+  <!-- 筛选栏：分类 / 标签 / 排序 / 关键词 -->
+  <section class="glass-panel filter-bar" aria-label="文章筛选">
+    <div class="filter-row">
+      <div class="guides-tabs" role="tablist" aria-label="文章分类筛选">
+        <button type="button" class="guides-tab active" data-category="all">
+          全部 <span class="guides-tab-count">{posts.length}</span>
+        </button>
+        {categories.map(([cat, count]) => (
+          <button type="button" class="guides-tab" data-category={cat}>
+            {cat} <span class="guides-tab-count">{count}</span>
+          </button>
+        ))}
+      </div>
+      <div class="filter-controls">
+        <label class="filter-field">
+          <span>标签</span>
+          <select id="filter-tag" class="filter-select">
+            <option value="all">全部标签</option>
+            {tags.map(([tag, count]) => (
+              <option value={tag}>#{tag}（{count}）</option>
+            ))}
+          </select>
+        </label>
+        <label class="filter-field">
+          <span>排序</span>
+          <select id="filter-sort" class="filter-select">
+            <option value="newest">最新发布</option>
+            <option value="oldest">最早发布</option>
+            <option value="longest">篇幅最长</option>
+            <option value="title">标题 A-Z</option>
+          </select>
+        </label>
+        <input
+          type="search"
+          id="filter-keyword"
+          class="filter-input"
+          placeholder="筛选标题 / 摘要…"
+          autocomplete="off"
+          aria-label="按关键词筛选文章"
+        />
+      </div>
+    </div>
+    <p class="filter-result" id="filter-result" aria-live="polite">共 {posts.length} 篇</p>
+  </section>
 
-  <ul class="guides-list" id="post-list">
-    {allPosts.map((post) => (
-      <li class="glass-panel post-card" data-category={post.category}>
+  <!-- 文章卡片网格 -->
+  <ul class="guides-list guides-grid" id="post-list">
+    {posts.map((post, idx) => (
+      <li
+        class:list={['glass-panel', 'post-card', { 'post-card--featured': idx === 0 }]}
+        data-category={post.category}
+        data-tags={post.tags.join(',')}
+        data-date={post.pubDate}
+        data-words={post.words}
+        data-title={post.title}
+        data-search={`${post.title} ${post.description} ${post.category} ${post.tags.join(' ')}`.toLowerCase()}
+      >
         <a href={`/posts/${post.slug}/`} class="post-card-link">
           <div class="post-card-meta">
             <span class="post-category-badge">
@@ -49,16 +125,20 @@ const categories = Array.from(categoryCounts.entries());
               <Calendar size={12} style="display:inline;vertical-align:-2px;margin-right:4px;" />
               {post.pubDate}
             </span>
+            <span>
+              <Clock size={12} style="display:inline;vertical-align:-2px;margin-right:4px;" />
+              约 {post.minutes} 分钟
+            </span>
           </div>
           <h2 class="post-card-title">{post.title}</h2>
           <p class="post-card-desc">{post.description}</p>
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+          <div class="post-card-foot">
             <div class="post-tags">
               {post.tags.map((tag) => (
                 <span class="post-tag">#{tag}</span>
               ))}
             </div>
-            <span style="font-size:0.8rem;font-weight:700;color:var(--neon-cyan);display:inline-flex;align-items:center;gap:4px;">
+            <span class="post-card-more">
               阅读全文 <ArrowRight size={14} />
             </span>
           </div>
@@ -66,22 +146,64 @@ const categories = Array.from(categoryCounts.entries());
       </li>
     ))}
   </ul>
+  <div class="glass-panel filter-empty" id="filter-empty" hidden>
+    没有符合当前筛选条件的文章，换个分类或清空关键词试试。
+  </div>
 
   <script is:inline>
     (function () {
       var tabs = document.querySelectorAll('.guides-tab');
-      var cards = document.querySelectorAll('#post-list .post-card');
+      var list = document.getElementById('post-list');
+      var cards = Array.prototype.slice.call(document.querySelectorAll('#post-list .post-card'));
+      var tagSelect = document.getElementById('filter-tag');
+      var sortSelect = document.getElementById('filter-sort');
+      var keywordInput = document.getElementById('filter-keyword');
+      var resultEl = document.getElementById('filter-result');
+      var emptyEl = document.getElementById('filter-empty');
+      var selectedCategory = 'all';
+
+      function apply() {
+        var tag = tagSelect ? tagSelect.value : 'all';
+        var keyword = keywordInput ? keywordInput.value.trim().toLowerCase() : '';
+        var visible = 0;
+        cards.forEach(function (card) {
+          var okCategory = selectedCategory === 'all' || card.getAttribute('data-category') === selectedCategory;
+          var cardTags = (card.getAttribute('data-tags') || '').split(',').filter(Boolean);
+          var okTag = tag === 'all' || cardTags.indexOf(tag) !== -1;
+          var okKeyword = !keyword || (card.getAttribute('data-search') || '').indexOf(keyword) !== -1;
+          var show = okCategory && okTag && okKeyword;
+          card.style.display = show ? '' : 'none';
+          if (show) visible++;
+        });
+        if (resultEl) resultEl.textContent = '共 ' + visible + ' 篇';
+        if (emptyEl) emptyEl.hidden = visible !== 0;
+      }
+
+      function sortCards() {
+        var mode = sortSelect ? sortSelect.value : 'newest';
+        var sorted = cards.slice().sort(function (a, b) {
+          if (mode === 'oldest') return (a.getAttribute('data-date') || '').localeCompare(b.getAttribute('data-date') || '');
+          if (mode === 'longest') return Number(b.getAttribute('data-words') || 0) - Number(a.getAttribute('data-words') || 0);
+          if (mode === 'title') return (a.getAttribute('data-title') || '').localeCompare(b.getAttribute('data-title') || '', 'zh-CN');
+          return (b.getAttribute('data-date') || '').localeCompare(a.getAttribute('data-date') || '');
+        });
+        sorted.forEach(function (card) { list.appendChild(card); });
+        // 只有默认排序（最新）时首篇才做通栏精选卡
+        cards.forEach(function (card) { card.classList.remove('post-card--featured'); });
+        if (mode === 'newest' && sorted[0]) sorted[0].classList.add('post-card--featured');
+      }
+
       tabs.forEach(function (tab) {
         tab.addEventListener('click', function () {
-          var selected = tab.getAttribute('data-category');
+          selectedCategory = tab.getAttribute('data-category');
           tabs.forEach(function (t) { t.classList.remove('active'); });
           tab.classList.add('active');
-          cards.forEach(function (card) {
-            var cat = card.getAttribute('data-category');
-            card.style.display = (selected === 'all' || cat === selected) ? '' : 'none';
-          });
+          apply();
         });
       });
+      if (tagSelect) tagSelect.addEventListener('change', apply);
+      if (keywordInput) keywordInput.addEventListener('input', apply);
+      if (sortSelect) sortSelect.addEventListener('change', function () { sortCards(); apply(); });
     })();
   </script>
 </BaseLayout>

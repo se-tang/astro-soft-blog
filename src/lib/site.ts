@@ -5,6 +5,8 @@ export interface SiteSettings {
   subtitle: string;
   description: string;
   footerText: string;
+  bannerText: string;
+  bannerLink: string;
   aboutContent: string;
   adminPassword?: string;
   sessionSecret?: string;
@@ -24,6 +26,8 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   subtitle: '柔和毛玻璃个人博客',
   description: '记录技术折腾、生活随笔与阅读笔记。',
   footerText: 'Powered by Astro',
+  bannerText: '',
+  bannerLink: '',
   aboutContent: DEFAULT_ABOUT,
 };
 
@@ -43,6 +47,8 @@ export async function getSiteSettings(env?: RuntimeEnv): Promise<SiteSettings> {
       subtitle: map.subtitle || DEFAULT_SITE_SETTINGS.subtitle,
       description: map.description || DEFAULT_SITE_SETTINGS.description,
       footerText: map.footerText || DEFAULT_SITE_SETTINGS.footerText,
+      bannerText: map.bannerText ?? DEFAULT_SITE_SETTINGS.bannerText,
+      bannerLink: map.bannerLink ?? DEFAULT_SITE_SETTINGS.bannerLink,
       aboutContent: map.aboutContent || DEFAULT_SITE_SETTINGS.aboutContent,
       adminPassword: map.adminPassword,
       sessionSecret: map.sessionSecret,

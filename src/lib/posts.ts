@@ -48,6 +48,17 @@ function rowToPost(row: PostRow): BlogPost {
   };
 }
 
+/** 粗略统计正文字数（中日韩字符 + 英文单词）与预计阅读分钟数 */
+export function readingStats(content: string): { words: number; minutes: number } {
+  const text = (content || '')
+    .replace(/```[\s\S]*?```/g, ' ')
+    .replace(/[#>*`\-_|[\]()!]/g, ' ');
+  const cjk = (text.match(/[一-鿿぀-ヿ가-힯]/g) || []).length;
+  const latin = (text.match(/[A-Za-z0-9]+/g) || []).length;
+  const words = cjk + latin;
+  return { words, minutes: Math.max(1, Math.ceil(words / 400)) };
+}
+
 export function sanitizeSlug(raw: string): string {
   return (
     raw

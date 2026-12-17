@@ -13,6 +13,8 @@ export const POST: APIRoute = async ({ request, cookies, locals }) => {
     if (typeof body.title === 'string') patch.title = body.title.trim() || 'Soft-Blog';
     if (typeof body.subtitle === 'string') patch.subtitle = body.subtitle.trim();
     if (typeof body.description === 'string') patch.description = body.description.trim();
+    if (typeof body.bannerText === 'string') patch.bannerText = body.bannerText.trim();
+    if (typeof body.bannerLink === 'string') patch.bannerLink = body.bannerLink.trim();
     if (typeof body.footerText === 'string') patch.footerText = body.footerText.trim();
     if (typeof body.aboutContent === 'string') patch.aboutContent = body.aboutContent;
     if (typeof body.newPassword === 'string' && body.newPassword.trim()) {

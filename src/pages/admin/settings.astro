@@ -40,6 +40,16 @@ const settings = await getSiteSettings(env);
     </div>
 
     <div class="form-field">
+      <label for="site-banner">顶部公告横幅（留空不显示）</label>
+      <input type="text" id="site-banner" class="admin-input" value={settings.bannerText} placeholder="例如：新文章已发布，欢迎阅读" />
+    </div>
+
+    <div class="form-field">
+      <label for="site-banner-link">公告横幅链接（可选）</label>
+      <input type="text" id="site-banner-link" class="admin-input" value={settings.bannerLink} placeholder="/posts/xxx/ 或 https://…" />
+    </div>
+
+    <div class="form-field">
       <label for="site-footer">页脚文字</label>
       <input type="text" id="site-footer" class="admin-input" value={settings.footerText} />
     </div>
@@ -72,6 +82,8 @@ const settings = await getSiteSettings(env);
           title: document.getElementById('site-title').value,
           subtitle: document.getElementById('site-subtitle').value,
           description: document.getElementById('site-desc').value,
+          bannerText: document.getElementById('site-banner').value,
+          bannerLink: document.getElementById('site-banner-link').value,
           footerText: document.getElementById('site-footer').value,
           aboutContent: document.getElementById('site-about').value,
           newPassword: document.getElementById('new-password').value,

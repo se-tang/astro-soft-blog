@@ -4,7 +4,7 @@ import '@fontsource-variable/jetbrains-mono';
 import '../styles/theme.css';
 import { getAllPosts } from '../lib/posts';
 import { getSiteSettings } from '../lib/site';
-import { Sparkles, Sun, Moon, Rss, ChevronDown, Search, Settings } from 'lucide-astro';
+import { Sparkles, Sun, Moon, Rss, ChevronDown, Search, Settings, Megaphone, X, ArrowUp } from 'lucide-astro';
 
 interface Props {
   title: string;
@@ -66,6 +66,21 @@ const categories = Array.from(categoryCounts.entries());
       <div class="blob blob-cyan"></div>
       <div class="blob blob-purple"></div>
     </div>
+
+    <!-- 顶部公告横幅（后台站点设置可配置，留空不显示） -->
+    {siteSettings.bannerText && (
+      <div class="top-banner" id="top-banner" role="note">
+        <Megaphone size={14} class="top-banner-icon" />
+        {siteSettings.bannerLink ? (
+          <a href={siteSettings.bannerLink} class="top-banner-text">{siteSettings.bannerText}</a>
+        ) : (
+          <span class="top-banner-text">{siteSettings.bannerText}</span>
+        )}
+        <button type="button" id="top-banner-close" class="top-banner-close" aria-label="关闭公告">
+          <X size={14} />
+        </button>
+      </div>
+    )}
 
     <!-- 顶部毛玻璃导航栏 -->
     <header class="app-header">
@@ -167,6 +182,10 @@ const categories = Array.from(categoryCounts.entries());
     <main class:list={['main-container', { 'main-container--wide': wide }]}>
       <slot />
     </main>
+
+    <button type="button" id="back-to-top" class="back-to-top" aria-label="回到顶部" title="回到顶部">
+      <ArrowUp size={18} />
+    </button>
 
     <footer class="app-footer">
       <p>
@@ -418,6 +437,72 @@ const categories = Array.from(categoryCounts.entries());
             p.classList.toggle('active', p.getAttribute('data-tab-idx') === idx);
           });
         });
+
+        // 顶部公告横幅：同一条公告关闭后不再显示
+        var banner = document.getElementById('top-banner');
+        if (banner) {
+          var bannerKey = 'soft-blog-banner-dismissed:' + banner.textContent.trim();
+          try {
+            if (localStorage.getItem(bannerKey)) banner.remove();
+          } catch (e) {}
+          var bannerClose = document.getElementById('top-banner-close');
+          if (bannerClose) {
+            bannerClose.addEventListener('click', function () {
+              try { localStorage.setItem(bannerKey, '1'); } catch (e) {}
+              banner.remove();
+            });
+          }
+        }
+
+        // 代码块复制按钮
+        document.querySelectorAll('.prose pre').forEach(function (pre) {
+          if (pre.parentElement && pre.parentElement.classList.contains('code-block-wrap')) return;
+          var wrap = document.createElement('div');
+          wrap.className = 'code-block-wrap';
+          pre.parentNode.insertBefore(wrap, pre);
+          wrap.appendChild(pre);
+          var copyBtn = document.createElement('button');
+          copyBtn.type = 'button';
+          copyBtn.className = 'code-copy-btn';
+          copyBtn.textContent = '复制';
+          copyBtn.setAttribute('aria-label', '复制代码');
+          copyBtn.addEventListener('click', function () {
+            var code = pre.querySelector('code');
+            var text = code ? code.innerText : pre.innerText;
+            function done() {
+              copyBtn.textContent = '已复制';
+              copyBtn.classList.add('copied');
+              setTimeout(function () {
+                copyBtn.textContent = '复制';
+                copyBtn.classList.remove('copied');
+              }, 1600);
+            }
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+              navigator.clipboard.writeText(text).then(done).catch(function () {});
+            } else {
+              var ta = document.createElement('textarea');
+              ta.value = text;
+              ta.style.position = 'fixed';
+              ta.style.opacity = '0';
+              document.body.appendChild(ta);
+              ta.select();
+              try { document.execCommand('copy'); done(); } catch (e) {}
+              ta.remove();
+            }
+          });
+          wrap.appendChild(copyBtn);
+        });
+
+        // 回到顶部
+        var backTop = document.getElementById('back-to-top');
+        if (backTop) {
+          window.addEventListener('scroll', function () {
+            backTop.classList.toggle('visible', window.scrollY > 600);
+          }, { passive: true });
+          backTop.addEventListener('click', function () {
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          });
+        }
       })();
     </script>
   </body>
