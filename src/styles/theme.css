@@ -189,6 +189,7 @@ body.dark-theme .logo-text {
   display: flex;
   align-items: center;
   gap: 4px;
+  height: 100%;
 }
 
 .nav-link {
@@ -215,10 +216,12 @@ body.dark-theme .nav-link.active {
   background: rgba(234, 179, 8, 0.1);
 }
 
-/* 顶部下拉分类菜单 (复刻 vps-craft.com) */
+/* 顶栏 mega menu：悬停区拉满顶栏整高，下拉框带透明桥接区与顶栏直接相接，无空隙 */
 .nav-dropdown {
   position: relative;
   display: inline-flex;
+  align-items: center;
+  height: 100%;
 }
 
 .nav-dropdown-trigger {
@@ -239,42 +242,107 @@ body.dark-theme .nav-link.active {
   transform: rotate(180deg);
 }
 
+/* 桥接层：top:100% 直接贴住顶栏底部，padding-top 是透明悬停桥，不做位移动画 */
 .nav-dropdown-menu {
   position: absolute;
-  top: calc(100% + 8px);
+  top: 100%;
   left: 50%;
-  transform: translateX(-50%) translateY(-6px);
-  min-width: 210px;
-  padding: 8px;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  border-radius: 12px;
-  background: var(--header-bg);
-  border: 1px solid var(--border-neon);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  box-shadow: var(--shadow-card-hover);
+  transform: translateX(-50%);
+  padding-top: 8px;
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
   z-index: 1000;
-  transition: opacity 0.15s ease, transform 0.15s ease, visibility 0.15s ease;
+  transition: opacity 0.15s ease, visibility 0.15s ease;
 }
 
 .nav-dropdown.open .nav-dropdown-menu {
   opacity: 1;
   visibility: visible;
   pointer-events: auto;
-  transform: translateX(-50%) translateY(0);
 }
 
-.nav-dropdown-item {
+.mega-panel {
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: var(--header-bg);
+  border: 1px solid var(--border-neon);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  box-shadow: var(--shadow-card-hover);
+}
+
+.nav-dropdown-menu--wide { width: min(560px, 94vw); }
+.nav-dropdown-menu--mega { width: min(880px, 94vw); }
+
+.mega-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 2px 4px 10px;
+  margin-bottom: 8px;
+  border-bottom: 1px solid var(--border-neon);
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+.mega-head-link {
+  color: var(--neon-cyan);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.mega-head-link:hover { text-decoration: underline; }
+
+.mega-cols {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 6px 18px;
+}
+
+.mega-cols--posts {
+  grid-template-columns: 170px 1fr;
+}
+
+.mega-col {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.mega-col-title {
+  padding: 6px 10px 4px;
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: var(--text-primary);
+}
+
+.mega-col-title--link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  border-radius: 8px;
+  text-decoration: none;
+}
+.mega-col-title--link:hover,
+.mega-col-title--link.active {
+  color: var(--neon-cyan);
+  background: rgba(180, 83, 9, 0.08);
+}
+body.dark-theme .mega-col-title--link:hover,
+body.dark-theme .mega-col-title--link.active {
+  background: rgba(234, 179, 8, 0.12);
+}
+
+.mega-item {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding: 8px 12px;
+  padding: 7px 10px;
   border-radius: 8px;
   color: var(--text-secondary);
   font-size: 0.82rem;
@@ -284,15 +352,41 @@ body.dark-theme .nav-link.active {
   transition: color 0.15s, background 0.15s;
 }
 
-.nav-dropdown-item:hover,
-.nav-dropdown-item.active {
+.mega-item:hover,
+.mega-item:focus-visible {
   color: var(--neon-cyan);
   background: rgba(180, 83, 9, 0.08);
 }
-
-body.dark-theme .nav-dropdown-item:hover,
-body.dark-theme .nav-dropdown-item.active {
+body.dark-theme .mega-item:hover,
+body.dark-theme .mega-item:focus-visible {
   background: rgba(234, 179, 8, 0.12);
+}
+
+.mega-item--post {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  white-space: normal;
+}
+.mega-post-title {
+  color: var(--text-primary);
+  font-size: 0.84rem;
+  line-height: 1.4;
+}
+.mega-item--post:hover .mega-post-title { color: var(--neon-cyan); }
+.mega-post-meta {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+.mega-tag-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 2px 14px;
+  max-height: 60vh;
+  overflow-y: auto;
 }
 
 .nav-count {
@@ -302,10 +396,57 @@ body.dark-theme .nav-dropdown-item.active {
   background: rgba(180, 83, 9, 0.08);
   padding: 1px 7px;
   border-radius: 999px;
+  flex-shrink: 0;
 }
 
 body.dark-theme .nav-count {
   background: rgba(234, 179, 8, 0.12);
+}
+
+.nav-toggle { display: none; }
+
+/* 移动端：汉堡菜单，顶栏项纵向排列，下拉改为点击展开的内嵌面板 */
+@media (max-width: 860px) {
+  .nav-toggle { display: inline-flex; }
+  .header-nav {
+    display: none;
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 2px;
+    padding: 10px 14px 14px;
+    background: var(--header-bg);
+    border-bottom: 1px solid var(--border-neon);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    max-height: calc(100vh - 52px);
+    overflow-y: auto;
+  }
+  .header-nav.mobile-open { display: flex; }
+  .header-nav .nav-link { justify-content: space-between; padding: 10px 12px; }
+  .nav-dropdown { display: block; height: auto; }
+  .nav-dropdown-trigger { width: 100%; }
+  .nav-dropdown-menu,
+  .nav-dropdown-menu--wide,
+  .nav-dropdown-menu--mega {
+    position: static;
+    transform: none;
+    width: auto;
+    padding-top: 0;
+    display: none;
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+  }
+  .nav-dropdown.open .nav-dropdown-menu { display: block; }
+  .mega-panel { box-shadow: none; border: none; background: transparent; backdrop-filter: none; padding: 4px 0 8px 12px; }
+  .mega-cols, .mega-cols--posts { grid-template-columns: 1fr; }
+  .mega-tag-grid { grid-template-columns: 1fr 1fr; max-height: none; }
+  .btn-search-text, .btn-search-kbd { display: none; }
+  .btn-search { min-width: 0; }
 }
 
 /* ==================== 顶部右侧搜索按钮与弹窗 (仿 vps-craft.com) ==================== */
@@ -1622,3 +1763,69 @@ a.top-banner-text:hover { text-decoration: underline; }
   .filter-input { width: 100%; }
   .filter-controls { width: 100%; }
 }
+
+/* ==================== 分页 & 分类总览 ==================== */
+.pagination {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+  margin: 26px 0 6px;
+}
+.page-link {
+  padding: 7px 14px;
+  border-radius: 9px;
+  border: 1px solid var(--border-neon);
+  background: var(--panel-bg);
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-decoration: none;
+  transition: color 0.15s, background 0.15s;
+}
+.page-link:hover { color: var(--neon-cyan); }
+.page-link.active {
+  color: #ffffff;
+  background: var(--neon-cyan);
+  border-color: var(--neon-cyan);
+}
+body.dark-theme .page-link.active { color: #0b080f; }
+
+.category-overview-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 16px;
+}
+.category-overview-card { padding: 20px 22px; }
+.category-overview-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  text-decoration: none;
+}
+.category-overview-name {
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: var(--text-primary);
+}
+.category-overview-head:hover .category-overview-name { color: var(--neon-cyan); }
+.category-overview-meta {
+  margin: 6px 0 12px;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+}
+.category-tag-link { text-decoration: none; }
+.category-tag-link:hover { color: var(--neon-cyan); }
+.category-overview-more {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 14px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--neon-cyan);
+  text-decoration: none;
+}
+.category-overview-more:hover { text-decoration: underline; }

@@ -4,7 +4,7 @@ import '@fontsource-variable/jetbrains-mono';
 import '../styles/theme.css';
 import { getAllPosts } from '../lib/posts';
 import { getSiteSettings } from '../lib/site';
-import { Sparkles, Sun, Moon, Rss, ChevronDown, Search, Settings, Megaphone, X, ArrowUp } from 'lucide-astro';
+import { Sparkles, Sun, Moon, Rss, ChevronDown, Search, Settings, Megaphone, X, ArrowUp, Menu } from 'lucide-astro';
 
 interface Props {
   title: string;
@@ -23,12 +23,29 @@ const {
 const pathname = Astro.url.pathname;
 
 const allPosts = await getAllPosts(env, false);
-const categoryCounts = new Map<string, number>();
+
+// 顶栏 mega menu 数据：全部由文章数据动态生成
+const categoryMap = new Map<string, { count: number; tags: Map<string, number> }>();
+const tagCounts = new Map<string, number>();
 for (const post of allPosts) {
-  const cat = post.category;
-  categoryCounts.set(cat, (categoryCounts.get(cat) ?? 0) + 1);
+  const entry = categoryMap.get(post.category) ?? { count: 0, tags: new Map<string, number>() };
+  entry.count += 1;
+  for (const tag of post.tags) {
+    entry.tags.set(tag, (entry.tags.get(tag) ?? 0) + 1);
+    tagCounts.set(tag, (tagCounts.get(tag) ?? 0) + 1);
+  }
+  categoryMap.set(post.category, entry);
 }
-const categories = Array.from(categoryCounts.entries());
+const categories = Array.from(categoryMap.entries())
+  .map(([name, v]) => ({
+    name,
+    count: v.count,
+    tags: Array.from(v.tags.entries()).sort((a, b) => b[1] - a[1]).slice(0, 8),
+  }))
+  .sort((a, b) => b.count - a.count);
+const allTags = Array.from(tagCounts.entries()).sort((a, b) => b[1] - a[1]);
+const latestPosts = allPosts.slice(0, 5);
+const decodedPath = decodeURIComponent(pathname);
 ---
 
 <!doctype html>
@@ -90,37 +107,97 @@ const categories = Array.from(categoryCounts.entries());
           <span class="logo-text">{siteSettings.title}</span>
         </a>
 
-        <nav class="header-nav" aria-label="主导航">
+        <nav class="header-nav" id="header-nav" aria-label="主导航">
           <a href="/" class:list={['nav-link', { active: pathname === '/' }]}>首页</a>
 
-          <!-- 自动展开的文章分类下拉菜单 -->
-          <div class:list={['nav-dropdown', { active: pathname.startsWith('/category') }]} id="category-dropdown">
-            <button
-              type="button"
-              class:list={['nav-link nav-dropdown-trigger', { active: pathname.startsWith('/category') }]}
-              aria-expanded="false"
-              aria-haspopup="true"
-            >
-              分类 <ChevronDown size={13} class="nav-caret" />
+          <!-- 文章 mega menu：浏览入口 + 最新发布 -->
+          <div class:list={['nav-dropdown', { active: pathname.startsWith('/posts') }]} data-nav-dropdown>
+            <button type="button" class:list={['nav-link nav-dropdown-trigger', { active: pathname.startsWith('/posts') }]} aria-expanded="false" aria-haspopup="true">
+              文章 <ChevronDown size={13} class="nav-caret" />
             </button>
-            <div class="nav-dropdown-menu" role="menu">
-              {categories.map(([cat, count]) => {
-                const href = `/category/${encodeURIComponent(cat)}/`;
-                const isActive = decodeURIComponent(pathname) === `/category/${cat}/`;
-                return (
-                  <a href={href} class:list={['nav-dropdown-item', { active: isActive }]} role="menuitem">
-                    <span>{cat}</span>
-                    <span class="nav-count">{count}</span>
-                  </a>
-                );
-              })}
+            <div class="nav-dropdown-menu nav-dropdown-menu--wide" role="menu">
+              <div class="mega-panel">
+                <div class="mega-cols mega-cols--posts">
+                  <div class="mega-col">
+                    <div class="mega-col-title">浏览文章</div>
+                    <a href="/posts/" class="mega-item" role="menuitem"><span>全部文章</span><span class="nav-count">{allPosts.length}</span></a>
+                    <a href="/category/" class="mega-item" role="menuitem"><span>分类总览</span><span class="nav-count">{categories.length}</span></a>
+                    <a href="/tags/" class="mega-item" role="menuitem"><span>标签云</span><span class="nav-count">{allTags.length}</span></a>
+                    <a href="/archive/" class="mega-item" role="menuitem"><span>按年份归档</span></a>
+                    <a href="/rss.xml" class="mega-item" role="menuitem"><span>RSS 订阅</span></a>
+                  </div>
+                  <div class="mega-col mega-col--latest">
+                    <div class="mega-col-title">最新发布</div>
+                    {latestPosts.map((post) => (
+                      <a href={`/posts/${post.slug}/`} class="mega-item mega-item--post" role="menuitem">
+                        <span class="mega-post-title">{post.title}</span>
+                        <span class="mega-post-meta">{post.category} · {post.pubDate}</span>
+                      </a>
+                    ))}
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
 
-          <a href="/tags/" class:list={['nav-link', { active: pathname.startsWith('/tags') }]}>标签</a>
+          <!-- 全部分类 mega menu：每个分类一列，列内是该分类下的标签 -->
+          <div class:list={['nav-dropdown', { active: pathname.startsWith('/category') }]} data-nav-dropdown>
+            <button type="button" class:list={['nav-link nav-dropdown-trigger', { active: pathname.startsWith('/category') }]} aria-expanded="false" aria-haspopup="true">
+              全部分类 <ChevronDown size={13} class="nav-caret" />
+            </button>
+            <div class="nav-dropdown-menu nav-dropdown-menu--mega" role="menu">
+              <div class="mega-panel">
+                <div class="mega-panel-head">
+                  <span>共 {categories.length} 个分类 · {allPosts.length} 篇文章</span>
+                  <a href="/category/" class="mega-head-link">分类总览 →</a>
+                </div>
+                <div class="mega-cols">
+                  {categories.map((cat) => (
+                    <div class="mega-col">
+                      <a href={`/category/${encodeURIComponent(cat.name)}/`} class:list={['mega-col-title mega-col-title--link', { active: decodedPath === `/category/${cat.name}/` }]} role="menuitem">
+                        {cat.name} <span class="nav-count">{cat.count}</span>
+                      </a>
+                      {cat.tags.map(([tag, count]) => (
+                        <a href={`/tags/?tag=${encodeURIComponent(tag)}`} class="mega-item" role="menuitem">
+                          <span>#{tag}</span><span class="nav-count">{count}</span>
+                        </a>
+                      ))}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 技术栈 mega menu：全部标签 -->
+          <div class:list={['nav-dropdown', { active: pathname.startsWith('/tags') }]} data-nav-dropdown>
+            <button type="button" class:list={['nav-link nav-dropdown-trigger', { active: pathname.startsWith('/tags') }]} aria-expanded="false" aria-haspopup="true">
+              技术栈 <ChevronDown size={13} class="nav-caret" />
+            </button>
+            <div class="nav-dropdown-menu nav-dropdown-menu--wide" role="menu">
+              <div class="mega-panel">
+                <div class="mega-panel-head">
+                  <span>共 {allTags.length} 个标签</span>
+                  <a href="/tags/" class="mega-head-link">标签云 →</a>
+                </div>
+                <div class="mega-tag-grid">
+                  {allTags.map(([tag, count]) => (
+                    <a href={`/tags/?tag=${encodeURIComponent(tag)}`} class="mega-item" role="menuitem">
+                      <span>#{tag}</span><span class="nav-count">{count}</span>
+                    </a>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+
           <a href="/archive/" class:list={['nav-link', { active: pathname.startsWith('/archive') }]}>归档</a>
           <a href="/about/" class:list={['nav-link', { active: pathname.startsWith('/about') }]}>关于</a>
         </nav>
+
+        <button type="button" id="nav-toggle" class="theme-toggle-btn nav-toggle" aria-label="打开导航菜单" aria-expanded="false">
+          <Menu size={17} />
+        </button>
 
         <div class="header-controls">
           <button
@@ -212,42 +289,100 @@ const categories = Array.from(categoryCounts.entries());
           });
         }
 
-        var dropdown = document.getElementById('category-dropdown');
-        if (dropdown) {
+        // 顶栏 mega menu：悬停展开（无间隙桥接见 CSS），离开延迟关闭，
+        // 斜向移动擦过相邻项不立刻切换；点击固定展开；Esc 关闭；键盘可达。
+        var dropdowns = Array.prototype.slice.call(document.querySelectorAll('[data-nav-dropdown]'));
+        var navToggle = document.getElementById('nav-toggle');
+        var headerNav = document.getElementById('header-nav');
+        if (navToggle && headerNav) {
+          navToggle.addEventListener('click', function () {
+            var open = headerNav.classList.toggle('mobile-open');
+            navToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+          });
+        }
+        dropdowns.forEach(function (dropdown) {
           var trigger = dropdown.querySelector('.nav-dropdown-trigger');
           var closeTimer = null;
+          var switchTimer = null;
+          var pinned = false;
 
           function openMenu() {
             if (closeTimer) { clearTimeout(closeTimer); closeTimer = null; }
+            dropdowns.forEach(function (d) {
+              if (d !== dropdown) {
+                d.classList.remove('open');
+                var t = d.querySelector('.nav-dropdown-trigger');
+                if (t) t.setAttribute('aria-expanded', 'false');
+              }
+            });
             dropdown.classList.add('open');
             if (trigger) trigger.setAttribute('aria-expanded', 'true');
           }
-
           function closeMenu() {
+            pinned = false;
             dropdown.classList.remove('open');
             if (trigger) trigger.setAttribute('aria-expanded', 'false');
           }
+          function scheduleClose() {
+            if (pinned) return;
+            if (closeTimer) clearTimeout(closeTimer);
+            closeTimer = setTimeout(closeMenu, 320);
+          }
 
-          dropdown.addEventListener('mouseenter', openMenu);
+          dropdown.addEventListener('mouseenter', function () {
+            if (closeTimer) { clearTimeout(closeTimer); closeTimer = null; }
+            var otherOpen = dropdowns.some(function (d) { return d !== dropdown && d.classList.contains('open'); });
+            if (otherOpen && !dropdown.classList.contains('open')) {
+              // 斜向移向已展开菜单时擦过相邻项：稍等确认意图再切换
+              switchTimer = setTimeout(openMenu, 200);
+            } else {
+              openMenu();
+            }
+          });
           dropdown.addEventListener('mouseleave', function () {
-            closeTimer = setTimeout(closeMenu, 140);
+            if (switchTimer) { clearTimeout(switchTimer); switchTimer = null; }
+            scheduleClose();
+          });
+          dropdown.addEventListener('focusin', openMenu);
+          dropdown.addEventListener('focusout', function (e) {
+            if (!dropdown.contains(e.relatedTarget)) scheduleClose();
           });
 
           if (trigger) {
             trigger.addEventListener('click', function (e) {
               e.stopPropagation();
-              if (dropdown.classList.contains('open')) {
+              if (dropdown.classList.contains('open') && pinned) {
                 closeMenu();
               } else {
+                pinned = true;
                 openMenu();
               }
             });
+            trigger.addEventListener('keydown', function (e) {
+              if (e.key === 'ArrowDown') {
+                e.preventDefault();
+                openMenu();
+                var first = dropdown.querySelector('.nav-dropdown-menu a');
+                if (first) first.focus();
+              }
+            });
           }
-
-          document.addEventListener('click', function (e) {
-            if (!dropdown.contains(e.target)) closeMenu();
+          dropdown.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape') {
+              closeMenu();
+              if (trigger) trigger.focus();
+            }
           });
-        }
+        });
+        document.addEventListener('click', function (e) {
+          dropdowns.forEach(function (d) {
+            if (!d.contains(e.target)) {
+              d.classList.remove('open');
+              var t = d.querySelector('.nav-dropdown-trigger');
+              if (t) t.setAttribute('aria-expanded', 'false');
+            }
+          });
+        });
 
         var backdrop = document.getElementById('search-backdrop');
         var searchTrigger = document.getElementById('search-trigger');

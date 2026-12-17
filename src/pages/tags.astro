@@ -70,6 +70,22 @@ const tags = Array.from(tagCounts.entries()).sort((a, b) => b[1] - a[1]);
     (function () {
       var tabs = document.querySelectorAll('.guides-tab');
       var cards = document.querySelectorAll('#tag-post-list .post-card');
+      function applyTag(selected) {
+        tabs.forEach(function (t) {
+          t.classList.toggle('active', t.getAttribute('data-tag') === selected);
+        });
+        cards.forEach(function (card) {
+          var tags = [];
+          try { tags = JSON.parse(card.getAttribute('data-tags') || '[]'); } catch (e) {}
+          card.style.display = (selected === 'all' || tags.indexOf(selected) !== -1) ? '' : 'none';
+        });
+      }
+      // 支持 /tags/?tag=xxx 从顶栏菜单直达对应标签
+      var initialTag = new URLSearchParams(window.location.search).get('tag');
+      if (initialTag) {
+        var known = Array.prototype.some.call(tabs, function (t) { return t.getAttribute('data-tag') === initialTag; });
+        if (known) applyTag(initialTag);
+      }
       tabs.forEach(function (tab) {
         tab.addEventListener('click', function () {
           var selected = tab.getAttribute('data-tag');

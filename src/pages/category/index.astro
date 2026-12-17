@@ -1,0 +1,64 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { getAllPosts } from '../../lib/posts';
+import { getSiteSettings } from '../../lib/site';
+import { FolderOpen, ArrowRight } from 'lucide-astro';
+
+const env = Astro.locals.runtime?.env;
+const siteSettings = await getSiteSettings(env);
+const posts = await getAllPosts(env, false);
+
+const categoryMap = new Map<string, { count: number; tags: Map<string, number>; latest: string }>();
+for (const post of posts) {
+  const entry = categoryMap.get(post.category) ?? { count: 0, tags: new Map<string, number>(), latest: post.pubDate };
+  entry.count += 1;
+  if (post.pubDate > entry.latest) entry.latest = post.pubDate;
+  for (const tag of post.tags) entry.tags.set(tag, (entry.tags.get(tag) ?? 0) + 1);
+  categoryMap.set(post.category, entry);
+}
+const categories = Array.from(categoryMap.entries())
+  .map(([name, v]) => ({
+    name,
+    count: v.count,
+    latest: v.latest,
+    tags: Array.from(v.tags.entries()).sort((a, b) => b[1] - a[1]),
+  }))
+  .sort((a, b) => b.count - a.count);
+---
+
+<BaseLayout title={`分类总览 | ${siteSettings.title}`} description="按分类浏览所有文章" wide>
+  <nav class="breadcrumbs" aria-label="面包屑导航">
+    <a href="/" class="bc-link">首页</a>
+    <span class="bc-sep">/</span>
+    <span class="bc-current">分类总览</span>
+  </nav>
+
+  <section class="glass-panel guides-header">
+    <h1 class="guides-h1">分类总览</h1>
+    <p class="guides-lede">按分类浏览文章，点分类名进入该分类的文章列表。</p>
+    <p class="guides-count">共 {categories.length} 个分类 · {posts.length} 篇文章</p>
+  </section>
+
+  <div class="category-overview-grid">
+    {categories.map((cat) => (
+      <section class="glass-panel category-overview-card">
+        <a href={`/category/${encodeURIComponent(cat.name)}/`} class="category-overview-head">
+          <span class="category-overview-name">
+            <FolderOpen size={16} style="display:inline;vertical-align:-3px;margin-right:6px;" />
+            {cat.name}
+          </span>
+          <span class="nav-count">{cat.count} 篇</span>
+        </a>
+        <p class="category-overview-meta">最近更新 {cat.latest}</p>
+        <div class="post-tags">
+          {cat.tags.map(([tag, count]) => (
+            <a href={`/tags/?tag=${encodeURIComponent(tag)}`} class="post-tag category-tag-link">#{tag} · {count}</a>
+          ))}
+        </div>
+        <a href={`/category/${encodeURIComponent(cat.name)}/`} class="category-overview-more">
+          查看该分类文章 <ArrowRight size={14} />
+        </a>
+      </section>
+    ))}
+  </div>
+</BaseLayout>
